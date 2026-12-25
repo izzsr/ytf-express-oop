@@ -1,20 +1,19 @@
 package model;
 
 /*
- * BowlItem represents ONE line inside a customer's bowl order.
- * Example: "3 x Bursting Fish Ball"
- * ASSOCIATION: BowlItem holds a YTFItem object inside it.
+ * BowlItem represents ONE item row inside a customer's bowl.
+ * ASSOCIATION (Ch. 5 & 7): BowlItem holds a YTFItem reference.
  */
 public class BowlItem {
-    private YTFItem item; // Which food item was picked
-    private int quantity; // How many pieces of that item
+    private YTFItem item;
+    private int quantity;
 
     public BowlItem(YTFItem item, int quantity) {
         this.item = item;
         this.quantity = quantity;
     }
 
-    // Calculates subtotal for this item = (item price) x (quantity)
+    // Polymorphism: calls calculateItemPrice() of the actual subclass
     public double getSubTotal() {
         return item.calculateItemPrice() * quantity;
     }
@@ -29,5 +28,11 @@ public class BowlItem {
 
     public void setQuantity(int quantity) {
         this.quantity = quantity;
+    }
+
+    // Formats how each item row looks inside Swing JList
+    @Override
+    public String toString() {
+        return String.format("%s   x%d   (RM %.2f)", item.getItemName(), quantity, getSubTotal());
     }
 }

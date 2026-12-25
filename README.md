@@ -10,7 +10,7 @@ This application operates **without a database** — it manages menu items, acti
 
 | Detail          | Information                                              |
 | :-------------- | :------------------------------------------------------- |
-| **Course**      | Object Oriented Programming (DFDS 2553)                  |
+| **Course**      | Object Oriented Programming (DITP 3113)                  |
 | **Lecturer**    | Rosmiza Wahida binti Abdullah                            |
 | **Institution** | Universiti Teknikal Malaysia Melaka (UTeM)               |
 | **Section**     | S2G2                                                     |
@@ -98,7 +98,7 @@ YTFExpress/
    ```bash
    git clone https://github.com/izzsr/ytf-express-oop.git
    ```
-   Open the **`YTFExpress`** folder in VS Code (`File → Open Folder...`).
+   Open the **`ytf-express-oop`** folder in VS Code (`File → Open Folder...`).
 3. **Run the Application:**
    - Open `src/Main.java`.
    - Click the **Run** button above `main(String[] args)` (or press `F5`).

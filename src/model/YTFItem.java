@@ -1,22 +1,18 @@
 package model;
 
 /*
- * YTFItem is an ABSTRACT CLASS (a parent blueprint).
- * "Abstract" means you cannot create a plain YTFItem directly.
- * Instead, specific food types (StuffedItem, FishBallItem, VegetableItem, NoodleBase)
- * will INHERIT from this class.
+ * YTFItem is an ABSTRACT CLASS (parent blueprint).
+ * Ch. 14: You cannot create a plain YTFItem directly; child classes must extend it.
  */
 public abstract class YTFItem {
 
-    // ENCAPSULATION: Variables are set to 'private' so other classes cannot
-    // accidentally change them directly. They must use getters/setters below.
+    // ENCAPSULATION (Ch. 8 & 9): 'private' hides data safely inside the class.
     private String itemId;
     private String itemName;
     private double unitPrice;
     private int stockQty;
 
-    // CONSTRUCTOR: Runs automatically when a new food item is created.
-    // It sets the starting ID, name, price, and stock quantity.
+    // Parameterized Constructor
     public YTFItem(String itemId, String itemName, double unitPrice, int stockQty) {
         this.itemId = itemId;
         this.itemName = itemName;
@@ -24,38 +20,53 @@ public abstract class YTFItem {
         this.stockQty = stockQty;
     }
 
-    // Checks if this food item still has stock left (more than 0).
+    // Checks if stock is still available
     public boolean isAvailable() {
         return stockQty > 0;
     }
 
-    // Reduces the stock when a customer picks this item.
-    // If customer asks for more than what is in stock, it throws an error (Exception).
+    // Reduces stock and throws an exception if requested qty is too high (Ch.
+    // 16-17)
     public void reduceStock(int qty) throws IllegalArgumentException {
+        if (qty <= 0) {
+            throw new IllegalArgumentException("Quantity must be more than 0.");
+        }
         if (qty > stockQty) {
             throw new IllegalArgumentException("Not enough stock for " + itemName);
         }
-        this.stockQty -= qty; // Subtract qty from stockQty
+        this.stockQty = this.stockQty - qty;
     }
 
-    // ABSTRACT METHODS: No code inside {} here!
-    // This forces every child class (Stuffed, FishBall, etc.) to write its OWN
-    // formula for calculating price, cooking time, and category name.
-    // (This enables POLYMORPHISM).
+    // ABSTRACT METHODS (Ch. 14): Child classes MUST override all 3 methods below.
     public abstract double calculateItemPrice();
 
     public abstract int getCookingTimeSec();
 
     public abstract String getCategory();
 
-    // GETTERS & SETTERS: Safe methods to read or update the private variables.
-    public String getItemId() { return itemId; }
-    public String getItemName() { return itemName; }
-    public double getUnitPrice() { return unitPrice; }
-    public int getStockQty() { return stockQty; }
-    public void setStockQty(int stockQty) { this.stockQty = stockQty; }
+    // Getters and Setters
+    public String getItemId() {
+        return itemId;
+    }
 
-    // Controls how this item looks if printed as text.
+    public String getItemName() {
+        return itemName;
+    }
+
+    public double getUnitPrice() {
+        return unitPrice;
+    }
+
+    public int getStockQty() {
+        return stockQty;
+    }
+
+    public void setStockQty(int stockQty) {
+        this.stockQty = stockQty;
+    }
+
+    // Default text representation (child classes can reuse this with
+    // super.toString())
     @Override
     public String toString() {
         return itemName + String.format(" (RM %.2f)", calculateItemPrice());

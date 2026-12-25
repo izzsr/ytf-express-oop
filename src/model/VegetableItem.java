@@ -1,35 +1,41 @@
 package model;
 
-// INHERITANCE: VegetableItem is a child class of YTFItem.
+// INHERITANCE (Ch. 12): VegetableItem is-a YTFItem.
 public class VegetableItem extends YTFItem {
 
-    // Extra variables specific to vegetables
-    private boolean isLeafy; // e.g., Kangkung = true, Corn = false
+    private boolean isLeafy;
     private boolean isFreshCut;
 
     public VegetableItem(String itemId, String itemName, double unitPrice, int stockQty,
             boolean isLeafy, boolean isFreshCut) {
-        super(itemId, itemName, unitPrice, stockQty); // Pass common info to parent
+        super(itemId, itemName, unitPrice, stockQty);
         this.isLeafy = isLeafy;
         this.isFreshCut = isFreshCut;
     }
 
-    // POLYMORPHISM: Vegetables just use the normal unit price.
     @Override
     public double calculateItemPrice() {
         return getUnitPrice();
     }
 
-    // POLYMORPHISM: Leafy veggies cook fast (45 sec), hard veggies like corn take
-    // longer (90 sec).
+    // Leafy veggies cook faster (45s) than hard veggies like corn/radish (90s)
     @Override
     public int getCookingTimeSec() {
-        return isLeafy ? 45 : 90;
+        if (isLeafy) {
+            return 45;
+        } else {
+            return 90;
+        }
     }
 
     @Override
     public String getCategory() {
         return "Vegetable";
+    }
+
+    @Override
+    public String toString() {
+        return super.toString() + " [" + getCategory() + "]";
     }
 
     public boolean isLeafy() {

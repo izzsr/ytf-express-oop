@@ -1,0 +1,16 @@
+Category,ItemID,ItemName,UnitPrice,StockQty,Attr1,Attr2
+Stuffed,ST01,Stuffed Tauhu Pok,1.50,30,Fish Paste,false
+Stuffed,ST02,Stuffed Brinjal,1.60,25,Fish Paste,true
+Stuffed,ST03,Stuffed Red Chili,1.60,20,Fish Paste,false
+Stuffed,ST04,Fried Wantan,1.20,40,Minced Meat,true
+FishBall,FB01,Bursting Fish Ball,1.30,50,Bouncy,false
+FishBall,FB02,Jumbo Lobster Ball,2.00,25,Chewy,true
+FishBall,FB03,Cheese Tofu,1.50,35,Soft,false
+FishBall,FB04,Fuzhou Fish Ball,1.80,30,Bouncy,true
+Vegetable,VG01,Kangkung,1.00,40,true,true
+Vegetable,VG02,Bok Choy,1.00,35,true,true
+Vegetable,VG03,Sweet Corn,1.20,25,false,true
+Vegetable,VG04,White Radish,1.10,30,false,false
+Noodle,ND01,Yellow Mee,1.80,45,Yellow Mee,false
+Noodle,ND02,Kuey Teow,1.80,40,Kuey Teow,false
+Noodle,ND03,Bihun (Extra),1.80,35,Bihun,true

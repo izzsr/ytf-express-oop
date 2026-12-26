@@ -4,121 +4,115 @@ import model.*;
 import util.FileHandler;
 
 import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.IOException;
 import java.util.ArrayList;
 
 /*
- * MainOrderingFrame is the MAIN WINDOW where customers pick ingredients and place orders.
- * It uses JMenuBar, JToolBar, JTabbedPane, JTable, Mouse Events, Keyboard Events, and JOptionPane.
+ * Main Customer Ordering Form.
+ * Uses only OOP & Swing concepts covered in class:
+ * - Containers/Layouts: JFrame, JPanel, BorderLayout, FlowLayout, GridLayout, CardLayout, JToolBar
+ * - Controls: JMenuBar, JMenu, JMenuItem, JButton, JLabel, JTextField, JTextArea, JList, JComboBox, JRadioButton, JCheckBox, JOptionPane
+ * - Event Delegation Model: ActionListener, ItemListener, KeyListener, MouseListener
+ * - Exception Handling: try, multiple catch (specific -> general), throw/throws
  */
-public class MainOrderingFrame extends JFrame {
-    private FileHandler fileHandler;
-    private ArrayList<YTFItem> menuItems; // All food loaded from menu.csv
-    private YTFBowl currentBowl; // The bowl currently being built
-    private KitchenDisplayFrame kitchenFrame; // Link to the Kitchen Display window
-    private int queueCounter = 101; // Starting ticket number (Q-101, Q-102...)
+public class MainOrderingFrame extends JFrame implements ActionListener, ItemListener, KeyListener {
 
-    // GUI Components (buttons, text boxes, labels, table)
+    private FileHandler fileHandler;
+    private ArrayList<YTFItem> menuItems;
+    private YTFBowl currentBowl;
+    private KitchenDisplayFrame kitchenFrame;
+    private int customerCounter = 1;
+
+    // Menu Items
+    private JMenuItem miNewOrder, miExit, miReloadCsv, miClearSearch, miOpenKitchen, miRefreshKitchen, miRules, miAbout;
+
+    // Toolbar #1 (Quick Search & Actions)
     private JTextField txtSearch;
+    private JButton btnClearSearch, btnKitchen, btnReset;
+
+    // Toolbar #2 (Category Switcher for CardLayout)
+    private JButton btnCatAll, btnCatStuffed, btnCatFishBall, btnCatVeg, btnCatNoodle;
+
+    // CardLayout panels (Ch. 10)
+    private CardLayout cardLayout;
+    private JPanel cardPanel;
+    private JPanel gridAllPanel, gridStuffedPanel, gridFishBallPanel, gridVegPanel, gridNoodlePanel;
+
+    // Right Order Form Panel
+    private JPanel formPanel;
     private JTextField txtCustomerName;
     private JComboBox<String> cmbBroth;
-    private JComboBox<String> cmbSpice;
-    private JPanel gridAllPanel, gridStuffedPanel, gridFishBallPanel, gridVegPanel, gridNoodlePanel;
-    private DefaultTableModel cartTableModel;
-    private JTable cartTable;
-    private JLabel lblTotalPieces, lblDiscount, lblGrandTotal, lblStatusHint;
+    private JRadioButton rbMild, rbMedium, rbExtraSpicy;
+    private ButtonGroup spiceGroup;
+    private JCheckBox chkTakeaway;
+    private JTextArea txtNote;
+
+    // Cart JList (Ch. 10)
+    private DefaultListModel<BowlItem> cartListModel;
+    private JList<BowlItem> cartList;
+
+    // Summary Labels & Action Buttons
+    private JLabel lblTotalPieces, lblDiscount, lblFees, lblGrandTotal, lblStatusHint;
+    private JButton btnEditQty, btnRemove, btnCheckout;
 
     public MainOrderingFrame() {
-        // Step 1: Load menu data and prepare the Kitchen window
         fileHandler = new FileHandler();
         menuItems = fileHandler.loadMenuFromCSV();
         kitchenFrame = new KitchenDisplayFrame(fileHandler);
-        startNewBowl();
+        currentBowl = new YTFBowl();
 
-        // Step 2: Set up main window properties
         setTitle("YTF Express: Yong Tau Foo Ordering System");
-        setSize(1080, 680);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE); // Close app when X is clicked
-        setLocationRelativeTo(null); // Center on screen
-        setLayout(new BorderLayout(10, 10));
+        setSize(1120, 700);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout(8, 8));
 
-        // Step 3: Build the Menu Bar, Toolbar, and Main Panels
         createMenuBar();
-        createToolBar();
+        createTopToolBar();
         createMainWorkspace();
         refreshCartUI();
     }
 
-    // Creates a fresh empty bowl with the next queue ticket number
-    private void startNewBowl() {
-        String bowlId = "Q-" + queueCounter;
-        currentBowl = new YTFBowl(bowlId, "Clear Soup", "Mild");
-    }
-
-    // Creates the top menu bar (4 menus, each with 2 submenu items as required by
-    // rubric)
+    // Menu Bar: 4 menus, each with 2 submenus (matches Rubric: >3 menus, 2 submenus
+    // each)
     private void createMenuBar() {
         JMenuBar menuBar = new JMenuBar();
 
-        // --- Menu 1: File ---
         JMenu fileMenu = new JMenu("File");
-        JMenuItem miNewOrder = new JMenuItem("New Bowl Order");
-        miNewOrder.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_N, InputEvent.CTRL_DOWN_MASK)); // Ctrl+N shortcut
-        miNewOrder.addActionListener(e -> resetOrderWithConfirm());
-
-        JMenuItem miExit = new JMenuItem("Exit");
-        miExit.addActionListener(e -> System.exit(0));
+        miNewOrder = new JMenuItem("New / Clear Bowl");
+        miNewOrder.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_N, InputEvent.CTRL_DOWN_MASK));
+        miNewOrder.addActionListener(this);
+        miExit = new JMenuItem("Exit");
+        miExit.addActionListener(this);
         fileMenu.add(miNewOrder);
         fileMenu.add(miExit);
 
-        // --- Menu 2: Menu View ---
         JMenu viewMenu = new JMenu("Menu View");
-        JMenuItem miReloadCsv = new JMenuItem("Reload Menu from CSV");
-        miReloadCsv.addActionListener(e -> {
-            menuItems = fileHandler.loadMenuFromCSV();
-            populateAllIngredientTabs("");
-            JOptionPane.showMessageDialog(this, "Menu reloaded from data/menu.csv!");
-        });
-
-        JMenuItem miClearSearch = new JMenuItem("Clear Search Filter");
-        miClearSearch.addActionListener(e -> {
-            txtSearch.setText("");
-            populateAllIngredientTabs("");
-        });
+        miReloadCsv = new JMenuItem("Reload Menu from CSV");
+        miReloadCsv.addActionListener(this);
+        miClearSearch = new JMenuItem("Clear Search Filter");
+        miClearSearch.addActionListener(this);
         viewMenu.add(miReloadCsv);
         viewMenu.add(miClearSearch);
 
-        // --- Menu 3: Kitchen ---
         JMenu kitchenMenu = new JMenu("Kitchen");
-        JMenuItem miOpenKitchen = new JMenuItem("Open Kitchen Display");
-        miOpenKitchen.addActionListener(e -> kitchenFrame.setVisible(true));
-
-        JMenuItem miRefreshKitchen = new JMenuItem("Refresh Kitchen Queue");
-        miRefreshKitchen.addActionListener(e -> {
-            kitchenFrame.refreshTable();
-            kitchenFrame.setVisible(true);
-        });
+        miOpenKitchen = new JMenuItem("Open Kitchen Display");
+        miOpenKitchen.addActionListener(this);
+        miRefreshKitchen = new JMenuItem("Refresh Kitchen Queue");
+        miRefreshKitchen.addActionListener(this);
         kitchenMenu.add(miOpenKitchen);
         kitchenMenu.add(miRefreshKitchen);
 
-        // --- Menu 4: Help ---
         JMenu helpMenu = new JMenu("Help");
-        JMenuItem miRules = new JMenuItem("Ordering Rules");
-        miRules.addActionListener(e -> JOptionPane.showMessageDialog(this,
-                "1. Pick at least 5 pieces per bowl.\n2. Pick 8+ pieces for RM0.80 off, or 10+ pieces for RM1.50 off.\n3. Curry Laksa & Tomyam add RM1.50.",
-                "YTF Express Rules", JOptionPane.INFORMATION_MESSAGE));
-
-        JMenuItem miAbout = new JMenuItem("About System");
-        miAbout.addActionListener(e -> JOptionPane.showMessageDialog(this,
-                "YTF Express v0.5 (Lab Progress Prototype)\nUTeM - Object Oriented Programming",
-                "About", JOptionPane.INFORMATION_MESSAGE));
+        miRules = new JMenuItem("Ordering Rules");
+        miRules.addActionListener(this);
+        miAbout = new JMenuItem("About System");
+        miAbout.addActionListener(this);
         helpMenu.add(miRules);
         helpMenu.add(miAbout);
 
-        // Add all 4 menus to the Menu Bar
         menuBar.add(fileMenu);
         menuBar.add(viewMenu);
         menuBar.add(kitchenMenu);
@@ -126,123 +120,178 @@ public class MainOrderingFrame extends JFrame {
         setJMenuBar(menuBar);
     }
 
-    // Creates the quick-access Toolbar below the Menu Bar
-    private void createToolBar() {
-        JToolBar toolBar = new JToolBar();
-        toolBar.setFloatable(false);
-        toolBar.setBackground(new Color(245, 247, 250));
+    // Toolbar #1: Search & Quick Actions
+    private void createTopToolBar() {
+        JToolBar topToolBar = new JToolBar();
+        topToolBar.setFloatable(false);
+        topToolBar.setBackground(new Color(245, 247, 250));
 
-        toolBar.add(new JLabel(" Quick Search: "));
+        topToolBar.add(new JLabel(" Quick Search (Esc to clear): "));
         txtSearch = new JTextField(16);
         txtSearch.setMaximumSize(new Dimension(200, 28));
+        txtSearch.addKeyListener(this); // KeyListener (Ch. 11)
+        topToolBar.add(txtSearch);
 
-        // KEYBOARD EVENT HANDLING: Runs every time the user types and releases a key
-        txtSearch.addKeyListener(new KeyAdapter() {
-            @Override
-            public void keyReleased(KeyEvent e) {
-                // Filter the ingredient buttons using whatever text is typed
-                populateAllIngredientTabs(txtSearch.getText().trim().toLowerCase());
-            }
-        });
-        toolBar.add(txtSearch);
+        btnClearSearch = new JButton("Clear Search");
+        btnClearSearch.addActionListener(this);
+        topToolBar.add(btnClearSearch);
 
-        toolBar.addSeparator();
-        JButton btnKitchen = new JButton("Open Kitchen Display");
-        btnKitchen.addActionListener(e -> kitchenFrame.setVisible(true));
-        toolBar.add(btnKitchen);
+        topToolBar.addSeparator();
+        btnKitchen = new JButton("Open Kitchen Display");
+        btnKitchen.addActionListener(this);
+        topToolBar.add(btnKitchen);
 
-        toolBar.addSeparator();
-        JButton btnReset = new JButton("Clear Current Bowl");
-        btnReset.addActionListener(e -> resetOrderWithConfirm());
-        toolBar.add(btnReset);
+        topToolBar.addSeparator();
+        btnReset = new JButton("Clear Current Bowl");
+        btnReset.addActionListener(this);
+        topToolBar.add(btnReset);
 
-        add(toolBar, BorderLayout.NORTH); // Put toolbar at the top
+        add(topToolBar, BorderLayout.NORTH);
     }
 
-    // Builds the Left Side (Ingredient Tabs) and Right Side (Order Cart & Checkout)
     private void createMainWorkspace() {
-        // --- LEFT SIDE: Tabbed Ingredient Picker ---
-        JTabbedPane tabbedPane = new JTabbedPane();
+        // --- LEFT SIDE: Category Toolbar #2 + CardLayout Menu ---
+        JPanel leftPanel = new JPanel(new BorderLayout(5, 5));
+
+        JToolBar categoryToolBar = new JToolBar();
+        categoryToolBar.setFloatable(false);
+        categoryToolBar.setLayout(new FlowLayout(FlowLayout.LEFT, 6, 4));
+        categoryToolBar.setBackground(new Color(235, 240, 245));
+
+        btnCatAll = new JButton("All Items");
+        btnCatStuffed = new JButton("Stuffed");
+        btnCatFishBall = new JButton("Fish Balls");
+        btnCatVeg = new JButton("Vegetables");
+        btnCatNoodle = new JButton("Noodles");
+
+        btnCatAll.addActionListener(this);
+        btnCatStuffed.addActionListener(this);
+        btnCatFishBall.addActionListener(this);
+        btnCatVeg.addActionListener(this);
+        btnCatNoodle.addActionListener(this);
+
+        categoryToolBar.add(new JLabel("Category:"));
+        categoryToolBar.add(btnCatAll);
+        categoryToolBar.add(btnCatStuffed);
+        categoryToolBar.add(btnCatFishBall);
+        categoryToolBar.add(btnCatVeg);
+        categoryToolBar.add(btnCatNoodle);
+
+        // CardLayout container (Ch. 10 pp. 57-61)
+        cardLayout = new CardLayout();
+        cardPanel = new JPanel(cardLayout);
+
         gridAllPanel = createGridContainer();
         gridStuffedPanel = createGridContainer();
         gridFishBallPanel = createGridContainer();
         gridVegPanel = createGridContainer();
         gridNoodlePanel = createGridContainer();
 
-        // Each tab is wrapped in a JScrollPane so it can scroll vertically
-        tabbedPane.addTab("All Items", new JScrollPane(gridAllPanel));
-        tabbedPane.addTab("Stuffed", new JScrollPane(gridStuffedPanel));
-        tabbedPane.addTab("Fish Balls", new JScrollPane(gridFishBallPanel));
-        tabbedPane.addTab("Vegetables", new JScrollPane(gridVegPanel));
-        tabbedPane.addTab("Noodles", new JScrollPane(gridNoodlePanel));
+        cardPanel.add(new JScrollPane(gridAllPanel), "ALL");
+        cardPanel.add(new JScrollPane(gridStuffedPanel), "STUFFED");
+        cardPanel.add(new JScrollPane(gridFishBallPanel), "FISHBALL");
+        cardPanel.add(new JScrollPane(gridVegPanel), "VEG");
+        cardPanel.add(new JScrollPane(gridNoodlePanel), "NOODLE");
 
-        populateAllIngredientTabs(""); // Fill tabs with buttons
+        populateAllIngredientCards("");
 
-        // --- RIGHT SIDE: Bowl Summary & Customization ---
+        leftPanel.add(categoryToolBar, BorderLayout.NORTH);
+        leftPanel.add(cardPanel, BorderLayout.CENTER);
+
+        // --- RIGHT SIDE: Order Customization, Cart JList, & Checkout ---
         JPanel rightPanel = new JPanel(new BorderLayout(8, 8));
-        rightPanel.setPreferredSize(new Dimension(410, 0));
-        rightPanel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 12));
+        rightPanel.setPreferredSize(new Dimension(430, 0));
+        rightPanel.setBorder(BorderFactory.createEmptyBorder(4, 6, 8, 12));
 
-        // Top Box: Customer Name, Broth Dropdown, Spice Dropdown
-        JPanel formPanel = new JPanel(new GridLayout(3, 2, 6, 6));
+        // Top Form Panel
+        formPanel = new JPanel(new GridLayout(5, 2, 5, 5));
         formPanel.setBorder(BorderFactory.createTitledBorder("Bowl Customization (" + currentBowl.getBowlId() + ")"));
 
         txtCustomerName = new JTextField("Walk-in Guest");
-        cmbBroth = new JComboBox<>(
-                new String[] { "Clear Soup", "Curry Laksa (+RM1.50)", "Tomyam (+RM1.50)", "Dry Sweet & Chili Sauce" });
-        cmbSpice = new JComboBox<>(new String[] { "Mild", "Medium", "Extra Spicy" });
 
-        // Update price immediately when user changes broth
-        cmbBroth.addActionListener(e -> {
-            currentBowl.setBrothType((String) cmbBroth.getSelectedItem());
-            refreshCartUI();
+        cmbBroth = new JComboBox<String>(new String[] {
+                "Clear Soup",
+                "Curry Laksa (+RM1.50)",
+                "Tomyam (+RM1.50)",
+                "Dry Sweet & Chili Sauce"
         });
-        cmbSpice.addActionListener(e -> currentBowl.setSpiceLevel((String) cmbSpice.getSelectedItem()));
+        cmbBroth.addItemListener(this); // ItemListener (Ch. 11)
+
+        // RadioButtons for Spice Level (Ch. 10)
+        JPanel spicePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        rbMild = new JRadioButton("Mild", true);
+        rbMedium = new JRadioButton("Medium");
+        rbExtraSpicy = new JRadioButton("Spicy");
+        spiceGroup = new ButtonGroup();
+        spiceGroup.add(rbMild);
+        spiceGroup.add(rbMedium);
+        spiceGroup.add(rbExtraSpicy);
+        rbMild.addItemListener(this);
+        rbMedium.addItemListener(this);
+        rbExtraSpicy.addItemListener(this);
+        spicePanel.add(rbMild);
+        spicePanel.add(rbMedium);
+        spicePanel.add(rbExtraSpicy);
+
+        // CheckBox for Takeaway (Ch. 10)
+        chkTakeaway = new JCheckBox("Takeaway Box (+RM0.50)");
+        chkTakeaway.addItemListener(this);
+
+        // JTextArea for Optional Remarks (Ch. 10)
+        txtNote = new JTextArea(2, 16);
+        txtNote.setLineWrap(true);
+        txtNote.setWrapStyleWord(true);
+        JScrollPane noteScroll = new JScrollPane(txtNote);
 
         formPanel.add(new JLabel("Customer Name:"));
         formPanel.add(txtCustomerName);
         formPanel.add(new JLabel("Broth / Sauce:"));
         formPanel.add(cmbBroth);
         formPanel.add(new JLabel("Spice Level:"));
-        formPanel.add(cmbSpice);
+        formPanel.add(spicePanel);
+        formPanel.add(new JLabel("Packaging:"));
+        formPanel.add(chkTakeaway);
+        formPanel.add(new JLabel("Remarks:"));
+        formPanel.add(noteScroll);
 
-        // Middle Box: Cart Table showing picked ingredients
-        cartTableModel = new DefaultTableModel(new String[] { "Ingredient", "Qty", "Subtotal (RM)" }, 0) {
-            @Override
-            public boolean isCellEditable(int r, int c) {
-                return false;
-            }
-        };
-        cartTable = new JTable(cartTableModel);
-        cartTable.setRowHeight(24);
-        JScrollPane cartScroll = new JScrollPane(cartTable);
+        // Cart JList (Ch. 10 pp. 32-33)
+        cartListModel = new DefaultListModel<BowlItem>();
+        cartList = new JList<BowlItem>(cartListModel);
+        cartList.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        JScrollPane cartScroll = new JScrollPane(cartList);
         cartScroll.setBorder(BorderFactory.createTitledBorder("Picked Ingredients"));
 
-        // Bottom Box: Piece count, discount, grand total, and buttons
+        // Bottom Totals & Buttons
         JPanel bottomPanel = new JPanel(new BorderLayout(6, 6));
-        JPanel summaryPanel = new JPanel(new GridLayout(4, 1, 3, 3));
+        JPanel summaryPanel = new JPanel(new GridLayout(5, 1, 2, 2));
+
         lblTotalPieces = new JLabel("Total Pieces: 0 (Min 5 required)");
-        lblDiscount = new JLabel("Bundle Discount: RM 0.00");
+        lblFees = new JLabel("Broth / Takeaway Fee: RM 0.00");
+        lblDiscount = new JLabel("Bundle Discount: -RM 0.00");
         lblGrandTotal = new JLabel("Grand Total: RM 0.00");
         lblGrandTotal.setFont(new Font("SansSerif", Font.BOLD, 16));
-        lblStatusHint = new JLabel("Click items on the left to add to bowl.");
+        lblStatusHint = new JLabel("Click food cards on the left to add to bowl.");
         lblStatusHint.setForeground(Color.DARK_GRAY);
 
         summaryPanel.add(lblTotalPieces);
+        summaryPanel.add(lblFees);
         summaryPanel.add(lblDiscount);
         summaryPanel.add(lblGrandTotal);
         summaryPanel.add(lblStatusHint);
 
-        JPanel btnPanel = new JPanel(new GridLayout(1, 2, 8, 0));
-        JButton btnRemove = new JButton("Remove Selected");
-        btnRemove.addActionListener(e -> removeSelectedFromCart());
-
-        JButton btnCheckout = new JButton("Place Order");
-        btnCheckout.setBackground(new Color(39, 174, 96)); // Green button
+        JPanel btnPanel = new JPanel(new GridLayout(1, 3, 6, 0));
+        btnEditQty = new JButton("Edit Qty");
+        btnRemove = new JButton("Remove");
+        btnCheckout = new JButton("Place Order");
+        btnCheckout.setBackground(new Color(39, 174, 96));
         btnCheckout.setForeground(Color.WHITE);
         btnCheckout.setFont(new Font("SansSerif", Font.BOLD, 13));
-        btnCheckout.addActionListener(e -> handleCheckout());
 
+        btnEditQty.addActionListener(this);
+        btnRemove.addActionListener(this);
+        btnCheckout.addActionListener(this);
+
+        btnPanel.add(btnEditQty);
         btnPanel.add(btnRemove);
         btnPanel.add(btnCheckout);
 
@@ -253,11 +302,10 @@ public class MainOrderingFrame extends JFrame {
         rightPanel.add(cartScroll, BorderLayout.CENTER);
         rightPanel.add(bottomPanel, BorderLayout.SOUTH);
 
-        add(tabbedPane, BorderLayout.CENTER);
+        add(leftPanel, BorderLayout.CENTER);
         add(rightPanel, BorderLayout.EAST);
     }
 
-    // Helper method: creates a 3-column grid panel for the ingredient buttons
     private JPanel createGridContainer() {
         JPanel panel = new JPanel(new GridLayout(0, 3, 10, 10));
         panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
@@ -265,8 +313,7 @@ public class MainOrderingFrame extends JFrame {
         return panel;
     }
 
-    // Fills all 5 tabs with clickable food buttons (filtered by search keyword)
-    private void populateAllIngredientTabs(String keyword) {
+    private void populateAllIngredientCards(String keyword) {
         gridAllPanel.removeAll();
         gridStuffedPanel.removeAll();
         gridFishBallPanel.removeAll();
@@ -274,14 +321,10 @@ public class MainOrderingFrame extends JFrame {
         gridNoodlePanel.removeAll();
 
         for (YTFItem item : menuItems) {
-            // If user typed something in Search, skip items that don't match
             if (!keyword.isEmpty() && !item.getItemName().toLowerCase().contains(keyword)) {
                 continue;
             }
-            // Add button to "All Items" tab
             gridAllPanel.add(createItemButton(item));
-
-            // Also add a button to its matching category tab
             switch (item.getCategory()) {
                 case "Stuffed":
                     gridStuffedPanel.add(createItemButton(item));
@@ -297,108 +340,257 @@ public class MainOrderingFrame extends JFrame {
                     break;
             }
         }
-        revalidate(); // Refresh layout
-        repaint(); // Redraw screen
+        revalidate();
+        repaint();
     }
 
-    // Creates one colorful clickable button for a food item
     private JButton createItemButton(YTFItem item) {
-        // HTML lets us display 3 neat centered lines inside a Swing button
         String html = String.format(
                 "<html><center><b>%s</b><br><font color='#555555'>[%s]</font><br>RM %.2f | Stock: %d</center></html>",
                 item.getItemName(), item.getCategory(), item.calculateItemPrice(), item.getStockQty());
         JButton btn = new JButton(html);
-        btn.setPreferredSize(new Dimension(160, 90));
+        btn.setPreferredSize(new Dimension(160, 88));
         Color baseColor = getCategoryColor(item.getCategory());
         btn.setBackground(baseColor);
         btn.setFocusPainted(false);
 
-        // MOUSE EVENT HANDLING: Darkens the button when mouse hovers over it
-        btn.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                btn.setBackground(baseColor.darker());
-            }
+        // ActionCommand stores item ID so actionPerformed() knows which food was
+        // clicked
+        btn.setActionCommand("ITEM:" + item.getItemId());
+        btn.addActionListener(this);
 
-            @Override
-            public void mouseExited(MouseEvent e) {
-                btn.setBackground(baseColor);
-            }
-        });
-
-        // When clicked, add 1 piece of this item to the customer's bowl
-        btn.addActionListener(e -> addItemToBowl(item));
+        // MouseListener (Ch. 11) for hover color feedback
+        btn.addMouseListener(new ItemHoverListener(btn, baseColor));
         return btn;
     }
 
-    // Returns a soft pastel color for each food category
     private Color getCategoryColor(String category) {
         switch (category) {
             case "Stuffed":
-                return new Color(255, 235, 210); // Light orange
+                return new Color(255, 235, 210);
             case "FishBall":
-                return new Color(220, 240, 255); // Light blue
+                return new Color(220, 240, 255);
             case "Vegetable":
-                return new Color(220, 248, 225); // Light green
+                return new Color(220, 248, 225);
             case "Noodle":
-                return new Color(252, 243, 207); // Light yellow
+                return new Color(252, 243, 207);
             default:
                 return Color.WHITE;
         }
     }
 
-    // Adds 1 unit of an item into the bowl and reduces stock
+    private YTFItem findItemById(String id) {
+        for (YTFItem item : menuItems) {
+            if (item.getItemId().equals(id)) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    // ==================== EVENT HANDLERS (Ch. 11) ====================
+
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        Object source = e.getSource();
+        String cmd = e.getActionCommand();
+
+        // Check if user clicked a food ingredient button
+        if (cmd != null && cmd.startsWith("ITEM:")) {
+            String itemId = cmd.substring(5);
+            YTFItem item = findItemById(itemId);
+            if (item != null) {
+                addItemToBowl(item);
+            }
+            return;
+        }
+
+        // Menu Bar actions
+        if (source == miNewOrder || source == btnReset) {
+            resetOrderWithConfirm();
+        } else if (source == miExit) {
+            System.exit(0);
+        } else if (source == miReloadCsv) {
+            menuItems = fileHandler.loadMenuFromCSV();
+            populateAllIngredientCards(txtSearch.getText().trim().toLowerCase());
+            JOptionPane.showMessageDialog(this, "Menu reloaded from data/menu.csv!");
+        } else if (source == miClearSearch || source == btnClearSearch) {
+            txtSearch.setText("");
+            populateAllIngredientCards("");
+        } else if (source == miOpenKitchen || source == btnKitchen) {
+            kitchenFrame.setVisible(true);
+        } else if (source == miRefreshKitchen) {
+            kitchenFrame.refreshList();
+            kitchenFrame.setVisible(true);
+        } else if (source == miRules) {
+            JOptionPane.showMessageDialog(this,
+                    "1. Minimum " + YTFBowl.MIN_PIECES + " pieces per bowl.\n"
+                            + "2. Pick 8+ pieces for RM0.80 off, 10+ pieces for RM1.50 off.\n"
+                            + "3. Curry Laksa & Tomyam add RM1.50. Takeaway adds RM0.50.",
+                    "YTF Express Rules", JOptionPane.INFORMATION_MESSAGE);
+        } else if (source == miAbout) {
+            JOptionPane.showMessageDialog(this,
+                    "YTF Express Ordering System\nUTeM - Object Oriented Programming",
+                    "About System", JOptionPane.INFORMATION_MESSAGE);
+        }
+        // Category Toolbar #2 -> CardLayout switches
+        else if (source == btnCatAll) {
+            cardLayout.show(cardPanel, "ALL");
+        } else if (source == btnCatStuffed) {
+            cardLayout.show(cardPanel, "STUFFED");
+        } else if (source == btnCatFishBall) {
+            cardLayout.show(cardPanel, "FISHBALL");
+        } else if (source == btnCatVeg) {
+            cardLayout.show(cardPanel, "VEG");
+        } else if (source == btnCatNoodle) {
+            cardLayout.show(cardPanel, "NOODLE");
+        }
+        // Cart buttons
+        else if (source == btnEditQty) {
+            editSelectedQuantity();
+        } else if (source == btnRemove) {
+            removeSelectedFromCart();
+        } else if (source == btnCheckout) {
+            handleCheckout();
+        }
+    }
+
+    // ItemListener (Ch. 11 pp. 17-20): handles JComboBox, JRadioButton, JCheckBox
+    @Override
+    public void itemStateChanged(ItemEvent e) {
+        if (currentBowl == null) {
+            return;
+        }
+        Object source = e.getSource();
+        if (source == cmbBroth && e.getStateChange() == ItemEvent.SELECTED) {
+            currentBowl.setBrothType((String) cmbBroth.getSelectedItem());
+        } else if (source == rbMild && rbMild.isSelected()) {
+            currentBowl.setSpiceLevel("Mild");
+        } else if (source == rbMedium && rbMedium.isSelected()) {
+            currentBowl.setSpiceLevel("Medium");
+        } else if (source == rbExtraSpicy && rbExtraSpicy.isSelected()) {
+            currentBowl.setSpiceLevel("Extra Spicy");
+        } else if (source == chkTakeaway) {
+            currentBowl.setTakeaway(chkTakeaway.isSelected());
+        }
+        refreshCartUI();
+    }
+
+    // KeyListener (Ch. 11 pp. 27-32): live search and Escape shortcut
+    @Override
+    public void keyReleased(KeyEvent e) {
+        if (e.getSource() == txtSearch) {
+            if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
+                txtSearch.setText("");
+            }
+            String keyword = txtSearch.getText().trim().toLowerCase();
+            populateAllIngredientCards(keyword);
+            if (!keyword.isEmpty()) {
+                cardLayout.show(cardPanel, "ALL"); // Show matching results immediately
+            }
+        }
+    }
+
+    @Override
+    public void keyTyped(KeyEvent e) {
+    }
+
+    @Override
+    public void keyPressed(KeyEvent e) {
+    }
+
+    // ==================== BUSINESS METHODS ====================
+
     private void addItemToBowl(YTFItem item) {
         try {
             if (!item.isAvailable()) {
                 throw new IllegalStateException(item.getItemName() + " is out of stock!");
             }
             item.reduceStock(1);
-            currentBowl.addBowlItem(new BowlItem(item, 1));
-            populateAllIngredientTabs(txtSearch.getText().trim().toLowerCase()); // Refresh stock text
+            currentBowl.addBowlItem(item); // Calls overloaded addBowlItem(YTFItem)
+            populateAllIngredientCards(txtSearch.getText().trim().toLowerCase());
             refreshCartUI();
-        } catch (IllegalStateException | IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Stock Error", JOptionPane.WARNING_MESSAGE);
+        } catch (IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Out of Stock", JOptionPane.WARNING_MESSAGE);
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Invalid Quantity", JOptionPane.WARNING_MESSAGE);
         }
     }
 
-    // Removes the selected row from the cart table and returns stock back
+    // Uses JOptionPane.showInputDialog (Ch. 3 p. 17)
+    private void editSelectedQuantity() {
+        try {
+            int index = cartList.getSelectedIndex();
+            if (index == -1) {
+                throw new IllegalArgumentException("Please select an item in Picked Ingredients first.");
+            }
+            BowlItem selected = currentBowl.getItems().get(index);
+            int maxAllowed = selected.getItem().getStockQty() + selected.getQuantity();
+
+            String input = JOptionPane.showInputDialog(this,
+                    "Enter new quantity for " + selected.getItem().getItemName()
+                            + " (1 - " + maxAllowed + "):",
+                    String.valueOf(selected.getQuantity()));
+
+            if (input == null) {
+                return; // User clicked Cancel
+            }
+            int newQty = Integer.parseInt(input.trim());
+            if (newQty <= 0) {
+                throw new IllegalArgumentException("Quantity must be at least 1.");
+            }
+            if (newQty > maxAllowed) {
+                throw new IllegalArgumentException("Not enough stock! Maximum allowed: " + maxAllowed);
+            }
+
+            selected.getItem().setStockQty(maxAllowed - newQty);
+            selected.setQuantity(newQty);
+            populateAllIngredientCards(txtSearch.getText().trim().toLowerCase());
+            refreshCartUI();
+        } catch (NumberFormatException e) {
+            // Specific exception MUST come before IllegalArgumentException (Ch. 16!)
+            JOptionPane.showMessageDialog(this, "Please enter a valid whole number.", "Input Error",
+                    JOptionPane.ERROR_MESSAGE);
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Edit Qty Error", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
     private void removeSelectedFromCart() {
         try {
-            int row = cartTable.getSelectedRow();
-            if (row == -1) {
-                throw new IllegalArgumentException("Select an item in the bowl table to remove.");
+            int index = cartList.getSelectedIndex();
+            if (index == -1) {
+                throw new IllegalArgumentException("Select an item in Picked Ingredients to remove.");
             }
-            BowlItem removed = currentBowl.getItems().get(row);
-            // Put the stock back!
+            BowlItem removed = currentBowl.getItems().get(index);
             removed.getItem().setStockQty(removed.getItem().getStockQty() + removed.getQuantity());
-            currentBowl.removeBowlItem(row);
-            populateAllIngredientTabs(txtSearch.getText().trim().toLowerCase());
+            currentBowl.removeBowlItem(index);
+            populateAllIngredientCards(txtSearch.getText().trim().toLowerCase());
             refreshCartUI();
-        } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Remove Error", JOptionPane.WARNING_MESSAGE);
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Remove Error", JOptionPane.WARNING_MESSAGE);
         }
     }
 
-    // Updates the cart table, piece counter, discount, and grand total labels
     private void refreshCartUI() {
-        cartTableModel.setRowCount(0); // Clear table first
+        cartListModel.clear();
         for (BowlItem bi : currentBowl.getItems()) {
-            cartTableModel.addRow(new Object[] {
-                    bi.getItem().getItemName(),
-                    bi.getQuantity(),
-                    String.format("%.2f", bi.getSubTotal())
-            });
+            cartListModel.addElement(bi);
         }
         int pieces = currentBowl.getTotalPieces();
-        lblTotalPieces.setText("Total Pieces: " + pieces + (pieces < 5 ? " (Min 5 required)" : " (OK)"));
-        // Show red text if < 5 pieces, green text if >= 5 pieces
-        lblTotalPieces.setForeground(pieces < 5 ? new Color(192, 57, 43) : new Color(39, 174, 96));
+        lblTotalPieces
+                .setText("Total Pieces: " + pieces + (pieces < YTFBowl.MIN_PIECES ? " (Min 5 required)" : " (OK)"));
+        if (pieces < YTFBowl.MIN_PIECES) {
+            lblTotalPieces.setForeground(new Color(192, 57, 43));
+        } else {
+            lblTotalPieces.setForeground(new Color(39, 174, 96));
+        }
+        double fees = currentBowl.getBrothSurcharge() + currentBowl.getTakeawayFee();
+        lblFees.setText(String.format("Broth / Takeaway Fee: RM %.2f", fees));
         lblDiscount.setText(String.format("Bundle Discount: -RM %.2f", currentBowl.computeBundleDisc()));
         lblGrandTotal.setText(String.format("Grand Total: RM %.2f", currentBowl.calculateTotalBowlPrice()));
     }
 
-    // Runs when user clicks "Place Order"
     private void handleCheckout() {
         try {
             String custName = txtCustomerName.getText().trim();
@@ -406,13 +598,13 @@ public class MainOrderingFrame extends JFrame {
                 throw new IllegalArgumentException("Please enter customer name.");
             }
             currentBowl.setBrothType((String) cmbBroth.getSelectedItem());
-            currentBowl.setSpiceLevel((String) cmbSpice.getSelectedItem());
+            currentBowl.setTakeaway(chkTakeaway.isSelected());
+            currentBowl.setNotes(txtNote.getText().trim());
 
-            // Create Customer and check minimum 5-piece validation
-            Customer customer = new Customer("C-" + queueCounter, custName, currentBowl.getBowlId());
-            customer.placeOrder(currentBowl); // Throws error if < 5 pieces!
+            Customer customer = new Customer("C-" + customerCounter, custName, currentBowl.getBowlId());
+            customer.placeOrder(currentBowl); // Validates minimum 5 pieces
 
-            // Ask user to confirm the order in a Yes/No popup dialog
+            // JOptionPane.showConfirmDialog (Ch. 3 p. 16)
             int confirm = JOptionPane.showConfirmDialog(this,
                     String.format("Confirm order %s for %s?\nPieces: %d\nTotal: RM %.2f",
                             currentBowl.getBowlId(), custName, currentBowl.getTotalPieces(),
@@ -420,39 +612,95 @@ public class MainOrderingFrame extends JFrame {
                     "Confirm YTF Order", JOptionPane.YES_NO_OPTION);
 
             if (confirm == JOptionPane.YES_OPTION) {
-                // Save .txt receipt and send the bowl to the Kitchen Display window
                 fileHandler.saveReceiptToTxt(currentBowl, customer);
                 kitchenFrame.addOrder(currentBowl);
-                kitchenFrame.setVisible(true);
 
-                JOptionPane.showMessageDialog(this,
-                        "Order placed! Ticket: " + currentBowl.getBowlId() +
-                                "\nReceipt saved to receipts/Receipt_" + currentBowl.getBowlId() + ".txt",
-                        "Order Confirmed", JOptionPane.INFORMATION_MESSAGE);
+                // JOptionPane.showOptionDialog (Ch. 3 pp. 18-19)
+                String[] options = { "Start New Order", "Open Kitchen Display" };
+                int choice = JOptionPane.showOptionDialog(this,
+                        "Order placed! Ticket: " + currentBowl.getBowlId()
+                                + "\nReceipt saved to receipts/Receipt_" + currentBowl.getBowlId() + ".txt",
+                        "Order Confirmed",
+                        JOptionPane.DEFAULT_OPTION,
+                        JOptionPane.INFORMATION_MESSAGE,
+                        null, options, options[0]);
 
-                // Prepare next ticket number and reset bowl for next customer
-                queueCounter++;
-                startNewBowl();
+                if (choice == 1) {
+                    kitchenFrame.setVisible(true);
+                }
+
+                // Prepare next bowl & reset form
+                customerCounter++;
+                currentBowl = new YTFBowl();
+                resetFormControls();
                 refreshCartUI();
             }
-        } catch (IllegalStateException | IllegalArgumentException | IOException ex) {
-            // Shows error popup if name is empty, pieces < 5, or file saving fails
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Checkout Validation", JOptionPane.ERROR_MESSAGE);
+        } catch (IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Order Rule Error", JOptionPane.WARNING_MESSAGE);
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Input Validation", JOptionPane.ERROR_MESSAGE);
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "Failed to save receipt: " + e.getMessage(), "File Error",
+                    JOptionPane.ERROR_MESSAGE);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Unexpected error: " + e.getMessage(), "System Error",
+                    JOptionPane.ERROR_MESSAGE);
         }
     }
 
-    // Clears current bowl after asking confirmation
     private void resetOrderWithConfirm() {
-        int res = JOptionPane.showConfirmDialog(this, "Clear current bowl items?", "Reset Bowl",
+        int res = JOptionPane.showConfirmDialog(this, "Clear all items in current bowl?", "Reset Bowl",
                 JOptionPane.YES_NO_OPTION);
         if (res == JOptionPane.YES_OPTION) {
-            // Return all picked items back to stock
             for (BowlItem bi : currentBowl.getItems()) {
                 bi.getItem().setStockQty(bi.getItem().getStockQty() + bi.getQuantity());
             }
-            startNewBowl();
-            populateAllIngredientTabs(txtSearch.getText().trim().toLowerCase());
+            currentBowl.clearItems();
+            resetFormControls();
+            populateAllIngredientCards(txtSearch.getText().trim().toLowerCase());
             refreshCartUI();
+        }
+    }
+
+    private void resetFormControls() {
+        formPanel.setBorder(BorderFactory.createTitledBorder("Bowl Customization (" + currentBowl.getBowlId() + ")"));
+        cmbBroth.setSelectedIndex(0);
+        rbMild.setSelected(true);
+        chkTakeaway.setSelected(false);
+        txtNote.setText("");
+    }
+
+    // Inner class implementing MouseListener (all 5 methods explicitly shown - Ch.
+    // 11)
+    private class ItemHoverListener implements MouseListener {
+        private JButton button;
+        private Color baseColor;
+
+        public ItemHoverListener(JButton button, Color baseColor) {
+            this.button = button;
+            this.baseColor = baseColor;
+        }
+
+        @Override
+        public void mouseEntered(MouseEvent e) {
+            button.setBackground(baseColor.darker());
+        }
+
+        @Override
+        public void mouseExited(MouseEvent e) {
+            button.setBackground(baseColor);
+        }
+
+        @Override
+        public void mouseClicked(MouseEvent e) {
+        }
+
+        @Override
+        public void mousePressed(MouseEvent e) {
+        }
+
+        @Override
+        public void mouseReleased(MouseEvent e) {
         }
     }
 }

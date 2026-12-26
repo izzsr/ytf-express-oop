@@ -3,94 +3,131 @@ package model;
 import java.util.ArrayList;
 
 /*
- * YTFBowl represents the customer's whole Yong Tau Foo bowl.
- * COMPOSITION: A YTFBowl owns a list (ArrayList) of BowlItem objects.
+ * YTFBowl represents one complete Yong Tau Foo bowl order.
+ * COMPOSITION (Ch. 5 & 7): YTFBowl contains an ArrayList<BowlItem> (Ch. 15).
  */
 public class YTFBowl {
-    private String bowlId; // Unique ticket number, e.g. "Q-101"
-    private String brothType; // Soup or sauce chosen
-    private String status; // "Waiting", "Boiling/Blanching", or "Ready for Pickup"
-    private String spiceLevel; // "Mild", "Medium", or "Extra Spicy"
-    private ArrayList<BowlItem> items; // Dynamic list storing all picked ingredients
 
-    public YTFBowl(String bowlId, String brothType, String spiceLevel) {
-        this.bowlId = bowlId;
-        this.brothType = brothType;
-        this.spiceLevel = spiceLevel;
-        this.status = "Waiting"; // Every new order starts as "Waiting"
-        this.items = new ArrayList<>(); // Start with an empty list
+    // CONSTANTS (Ch. 2): 'final' values that never change during program run
+    public static final int MIN_PIECES = 5;
+    public static final int BUNDLE_TIER_1 = 8;
+    public static final double BUNDLE_DISC_1 = 0.80;
+    public static final int BUNDLE_TIER_2 = 10;
+    public static final double BUNDLE_DISC_2 = 1.50;
+    public static final double SPECIAL_BROTH_FEE = 1.50;
+    public static final double TAKEAWAY_FEE = 0.50;
+
+    // STATIC VARIABLE (Ch. 8): Shared by all bowls to auto-generate ticket numbers
+    private static int nextQueueNo = 101;
+
+    private String bowlId;
+    private String brothType;
+    private String status;
+    private String spiceLevel;
+    private boolean isTakeaway;
+    private String notes;
+    private ArrayList<BowlItem> items;
+
+    // CONSTRUCTOR OVERLOADING #1 (Ch. 8): Default bowl
+    public YTFBowl() {
+        this("Clear Soup", "Mild");
     }
 
-    // Adds a picked ingredient into the bowl.
-    // If the customer already picked this item before, just add +1 to its quantity!
+    // CONSTRUCTOR OVERLOADING #2: Custom broth & spice
+    public YTFBowl(String brothType, String spiceLevel) {
+        this.bowlId = "Q-" + nextQueueNo;
+        nextQueueNo++; // Move ticket number up for the next bowl
+        this.brothType = brothType;
+        this.spiceLevel = spiceLevel;
+        this.status = "Waiting";
+        this.isTakeaway = false;
+        this.notes = "";
+        this.items = new ArrayList<BowlItem>();
+    }
+
+    // METHOD OVERLOADING #1 (Ch. 13): Add 1 piece directly from a YTFItem
+    public void addBowlItem(YTFItem item) {
+        addBowlItem(new BowlItem(item, 1));
+    }
+
+    // METHOD OVERLOADING #2: Add a BowlItem object (merges quantity if already
+    // picked)
     public void addBowlItem(BowlItem newItem) {
         for (BowlItem existing : items) {
             if (existing.getItem().getItemId().equals(newItem.getItem().getItemId())) {
                 existing.setQuantity(existing.getQuantity() + newItem.getQuantity());
-                return; // Stop here because we already updated the existing row
+                return;
             }
         }
-        // If it's a brand new item not in the bowl yet, add it to the list
         items.add(newItem);
     }
 
-    // Removes an item row from the bowl using its row position (index)
     public void removeBowlItem(int index) {
         if (index >= 0 && index < items.size()) {
             items.remove(index);
         }
     }
 
-    // Counts the total number of food pieces inside the bowl
+    // Clears all items while keeping the same queue ticket ID
+    public void clearItems() {
+        items.clear();
+    }
+
     public int getTotalPieces() {
         int total = 0;
-        for (BowlItem bi : items) { // Loop through every item in the bowl
+        for (BowlItem bi : items) {
             total += bi.getQuantity();
         }
         return total;
     }
 
-    // Business Rule: Returns true ONLY if the customer picked at least 5 pieces
     public boolean validateMinPieces() {
-        return getTotalPieces() >= 5;
+        return getTotalPieces() >= MIN_PIECES;
     }
 
-    // Gives a bundle discount if customer buys many pieces
     public double computeBundleDisc() {
         int totalPieces = getTotalPieces();
-        if (totalPieces >= 10) {
-            return 1.50; // RM 1.50 off for 10 or more pieces
-        } else if (totalPieces >= 8) {
-            return 0.80; // RM 0.80 off for 8-9 pieces
+        if (totalPieces >= BUNDLE_TIER_2) {
+            return BUNDLE_DISC_2;
+        } else if (totalPieces >= BUNDLE_TIER_1) {
+            return BUNDLE_DISC_1;
+        } else {
+            return 0.0;
         }
-        return 0.0; // No discount if less than 8 pieces
     }
 
-    // Special soup bases (Curry Laksa or Tomyam) add RM 1.50 extra
     public double getBrothSurcharge() {
         if (brothType != null && (brothType.contains("Curry") || brothType.contains("Tomyam"))) {
-            return 1.50;
+            return SPECIAL_BROTH_FEE;
         }
         return 0.0;
     }
 
-    // Calculates the final bill: (All items) + (Broth surcharge) - (Discount)
+    public double getTakeawayFee() {
+        if (isTakeaway) {
+            return TAKEAWAY_FEE;
+        }
+        return 0.0;
+    }
+
     public double calculateTotalBowlPrice() {
         double sum = 0.0;
         for (BowlItem bi : items) {
             sum += bi.getSubTotal();
         }
-        double total = sum + getBrothSurcharge() - computeBundleDisc();
-        return Math.max(total, 0.0); // Make sure total can never be negative
+        double total = sum + getBrothSurcharge() + getTakeawayFee() - computeBundleDisc();
+        if (total < 0.0) {
+            return 0.0;
+        }
+        return total;
     }
 
-    // Finds the LONGEST cooking time among all items in the bowl.
-    // Because everything boils together, the bowl is ready when the slowest item is
-    // cooked!
+    // Finds the longest cooking time among all picked items (Dynamic Method
+    // Dispatch)
     public int getEstimatedCookingTimeSec() {
         int maxSec = 0;
         for (BowlItem bi : items) {
-            int sec = bi.getItem().getCookingTimeSec(); // Polymorphism happens here!
+            int sec = bi.getItem().getCookingTimeSec();
             if (sec > maxSec) {
                 maxSec = sec;
             }
@@ -98,7 +135,6 @@ public class YTFBowl {
         return maxSec;
     }
 
-    // Updates kitchen preparation status
     public void updateStatus(String status) {
         this.status = status;
     }
@@ -126,6 +162,22 @@ public class YTFBowl {
 
     public void setSpiceLevel(String spiceLevel) {
         this.spiceLevel = spiceLevel;
+    }
+
+    public boolean isTakeaway() {
+        return isTakeaway;
+    }
+
+    public void setTakeaway(boolean isTakeaway) {
+        this.isTakeaway = isTakeaway;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
     }
 
     public ArrayList<BowlItem> getItems() {

@@ -1,10 +1,10 @@
 package model;
 
-// INHERITANCE: FishBallItem is a child class of YTFItem.
+// INHERITANCE (Ch. 12): FishBallItem is-a YTFItem.
 public class FishBallItem extends YTFItem {
 
-    private String textureType; // e.g., "Bouncy", "Soft", "Chewy"
-    private boolean isJumbo; // true if it's a big/jumbo ball
+    private String textureType;
+    private boolean isJumbo;
 
     public FishBallItem(String itemId, String itemName, double unitPrice, int stockQty,
             String textureType, boolean isJumbo) {
@@ -13,22 +13,33 @@ public class FishBallItem extends YTFItem {
         this.isJumbo = isJumbo;
     }
 
-    // POLYMORPHISM: Jumbo balls cost RM 0.50 extra.
+    // Jumbo fish balls add RM 0.50
     @Override
     public double calculateItemPrice() {
-        return isJumbo ? getUnitPrice() + 0.50 : getUnitPrice();
+        if (isJumbo) {
+            return getUnitPrice() + 0.50;
+        } else {
+            return getUnitPrice();
+        }
     }
 
-    // POLYMORPHISM: Jumbo balls take 120 sec to cook through; normal ones take 80
-    // sec.
     @Override
     public int getCookingTimeSec() {
-        return isJumbo ? 120 : 80;
+        if (isJumbo) {
+            return 120;
+        } else {
+            return 80;
+        }
     }
 
     @Override
     public String getCategory() {
         return "FishBall";
+    }
+
+    @Override
+    public String toString() {
+        return super.toString() + " [" + getCategory() + "]";
     }
 
     public String getTextureType() {

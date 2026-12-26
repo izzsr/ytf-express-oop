@@ -1,10 +1,10 @@
 package model;
 
-// INHERITANCE: StuffedItem is a child class of YTFItem (e.g., Stuffed Tauhu Pok, Brinjal).
+// INHERITANCE (Ch. 12): StuffedItem is-a YTFItem.
 public class StuffedItem extends YTFItem {
 
-    private String fillingType; // e.g., "Fish Paste" or "Minced Meat"
-    private boolean isFried; // true if pre-fried, false if fresh
+    private String fillingType;
+    private boolean isFried;
 
     public StuffedItem(String itemId, String itemName, double unitPrice, int stockQty,
             String fillingType, boolean isFried) {
@@ -13,23 +13,34 @@ public class StuffedItem extends YTFItem {
         this.isFried = isFried;
     }
 
-    // POLYMORPHISM: Fried stuffed items cost RM 0.30 extra.
+    // Fried stuffed items add RM 0.30
     @Override
     public double calculateItemPrice() {
-        return isFried ? getUnitPrice() + 0.30 : getUnitPrice();
+        if (isFried) {
+            return getUnitPrice() + 0.30;
+        } else {
+            return getUnitPrice();
+        }
     }
 
-    // POLYMORPHISM: Fresh stuffed items need 150 sec to cook the raw fish paste
-    // inside!
-    // Pre-fried ones only need 90 sec to heat up.
+    // Fresh stuffed paste takes longer to boil (150s) than pre-fried (90s)
     @Override
     public int getCookingTimeSec() {
-        return isFried ? 90 : 150;
+        if (isFried) {
+            return 90;
+        } else {
+            return 150;
+        }
     }
 
     @Override
     public String getCategory() {
         return "Stuffed";
+    }
+
+    @Override
+    public String toString() {
+        return super.toString() + " [" + getCategory() + "]";
     }
 
     public String getFillingType() {

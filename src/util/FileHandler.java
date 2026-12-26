@@ -2,13 +2,12 @@ package util;
 
 import model.*;
 import java.io.*;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Date;
 
 /*
- * FileHandler handles reading and writing local files (.csv and .txt).
- * We use this instead of a database (as required by the project instructions).
+ * FileHandler reads and writes local .csv / .txt files instead of a database.
+ * Ch. 16 & 17: Uses explicit try, multiple catch (specific -> general), and finally.
  */
 public class FileHandler {
     private String menuFilePath;
@@ -19,25 +18,25 @@ public class FileHandler {
         this.menuFilePath = "data/menu.csv";
         this.orderLogPath = "data/orders_log.csv";
         this.receiptFolderPath = "receipts";
-
-        // Automatically create folders and sample menu file if they don't exist yet
         ensureDirectoriesAndDefaultMenu();
     }
 
-    // Makes sure 'data/' and 'receipts/' folders exist so the program never crashes
+    // Creates 'data/' and 'receipts/' folders and sample menu.csv if missing
     private void ensureDirectoriesAndDefaultMenu() {
         File dataDir = new File("data");
-        if (!dataDir.exists())
-            dataDir.mkdirs(); // Create 'data' folder
-
+        if (!dataDir.exists()) {
+            dataDir.mkdirs();
+        }
         File receiptDir = new File(receiptFolderPath);
-        if (!receiptDir.exists())
-            receiptDir.mkdirs(); // Create 'receipts' folder
+        if (!receiptDir.exists()) {
+            receiptDir.mkdirs();
+        }
 
         File menuFile = new File(menuFilePath);
-        // If menu.csv is missing, create a default one automatically
         if (!menuFile.exists()) {
-            try (BufferedWriter bw = new BufferedWriter(new FileWriter(menuFile))) {
+            BufferedWriter bw = null;
+            try {
+                bw = new BufferedWriter(new FileWriter(menuFile));
                 bw.write("Category,ItemID,ItemName,UnitPrice,StockQty,Attr1,Attr2\n");
                 bw.write("Stuffed,ST01,Stuffed Tauhu Pok,1.50,30,Fish Paste,false\n");
                 bw.write("Stuffed,ST02,Stuffed Brinjal,1.60,25,Fish Paste,true\n");
@@ -56,68 +55,86 @@ public class FileHandler {
                 bw.write("Noodle,ND03,Bihun (Extra),1.80,35,Bihun,true\n");
             } catch (IOException e) {
                 System.err.println("Error creating default menu: " + e.getMessage());
+            } finally {
+                // ALWAYS close the writer inside finally (Ch. 16-17)
+                if (bw != null) {
+                    try {
+                        bw.close();
+                    } catch (IOException e) {
+                        System.err.println("Error closing menu writer: " + e.getMessage());
+                    }
+                }
             }
         }
     }
 
-    // Reads data/menu.csv line by line and turns each line into a Java object
+    // Loads all menu items from data/menu.csv into an ArrayList<YTFItem>
     public ArrayList<YTFItem> loadMenuFromCSV() {
-        ArrayList<YTFItem> list = new ArrayList<>();
+        ArrayList<YTFItem> list = new ArrayList<YTFItem>();
+        BufferedReader br = null;
 
-        // EXCEPTION HANDLING (try-catch): Protects against missing files or bad numbers
-        try (BufferedReader br = new BufferedReader(new FileReader(menuFilePath))) {
-            String line = br.readLine(); // Read and skip the first title/header line
+        try {
+            br = new BufferedReader(new FileReader(menuFilePath));
+            String line = br.readLine(); // Skip header row
 
-            // Keep reading until the end of the file (null)
             while ((line = br.readLine()) != null) {
-                if (line.trim().isEmpty())
-                    continue; // Skip blank lines
-
-                // Split the line wherever there is a comma ','
+                if (line.trim().isEmpty()) {
+                    continue;
+                }
                 String[] parts = line.split(",");
-                if (parts.length < 7)
-                    continue; // Skip broken lines
+                if (parts.length < 7) {
+                    continue;
+                }
 
-                // Read each column from the CSV line
                 String category = parts[0].trim();
                 String id = parts[1].trim();
                 String name = parts[2].trim();
-                double price = Double.parseDouble(parts[3].trim()); // Convert text to decimal
-                int stock = Integer.parseInt(parts[4].trim()); // Convert text to whole number
+                double price = Double.parseDouble(parts[3].trim());
+                int stock = Integer.parseInt(parts[4].trim());
 
-                // Create the matching child class based on the Category column
                 switch (category) {
                     case "Stuffed":
-                        list.add(new StuffedItem(id, name, price, stock, parts[5].trim(),
-                                Boolean.parseBoolean(parts[6].trim())));
+                        list.add(new StuffedItem(id, name, price, stock, parts[5].trim(), Boolean.parseBoolean(parts[6].trim())));
                         break;
                     case "FishBall":
-                        list.add(new FishBallItem(id, name, price, stock, parts[5].trim(),
-                                Boolean.parseBoolean(parts[6].trim())));
+                        list.add(new FishBallItem(id, name, price, stock, parts[5].trim(), Boolean.parseBoolean(parts[6].trim())));
                         break;
                     case "Vegetable":
-                        list.add(new VegetableItem(id, name, price, stock, Boolean.parseBoolean(parts[5].trim()),
-                                Boolean.parseBoolean(parts[6].trim())));
+                        list.add(new VegetableItem(id, name, price, stock, Boolean.parseBoolean(parts[5].trim()), Boolean.parseBoolean(parts[6].trim())));
                         break;
                     case "Noodle":
-                        list.add(new NoodleBase(id, name, price, stock, parts[5].trim(),
-                                Boolean.parseBoolean(parts[6].trim())));
+                        list.add(new NoodleBase(id, name, price, stock, parts[5].trim(), Boolean.parseBoolean(parts[6].trim())));
                         break;
                 }
             }
-        } catch (IOException | NumberFormatException e) {
-            System.err.println("Failed to load menu CSV: " + e.getMessage());
+        } catch (FileNotFoundException e) {
+            System.err.println("Menu file not found: " + e.getMessage());
+        } catch (NumberFormatException e) {
+            System.err.println("Invalid number format in menu CSV: " + e.getMessage());
+        } catch (IOException e) {
+            System.err.println("Error reading menu CSV: " + e.getMessage());
+        } catch (Exception e) {
+            System.err.println("Unexpected error loading menu: " + e.getMessage());
+        } finally {
+            if (br != null) {
+                try {
+                    br.close();
+                } catch (IOException e) {
+                    System.err.println("Error closing menu reader: " + e.getMessage());
+                }
+            }
         }
         return list;
     }
 
-    // Saves a nicely formatted receipt into a .txt file inside the 'receipts/'
-    // folder
+    // Saves a customer's itemized receipt to receipts/Receipt_Q-xxx.txt
     public void saveReceiptToTxt(YTFBowl bowl, Customer customer) throws IOException {
         String fileName = receiptFolderPath + "/Receipt_" + bowl.getBowlId() + ".txt";
+        BufferedWriter bw = null;
+        Date now = new Date(); // Standard Java Date object (Ch. 5)
 
-        // BufferedWriter writes text to the file
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(fileName))) {
+        try {
+            bw = new BufferedWriter(new FileWriter(fileName));
             bw.write("========================================\n");
             bw.write("       YTF EXPRESS - ORDER RECEIPT      \n");
             bw.write("========================================\n");
@@ -125,11 +142,13 @@ public class FileHandler {
             bw.write("Customer         : " + customer.getName() + " (" + customer.getTableOrQueueNo() + ")\n");
             bw.write("Broth / Sauce    : " + bowl.getBrothType() + "\n");
             bw.write("Spice Level      : " + bowl.getSpiceLevel() + "\n");
-            bw.write("Date/Time        : "
-                    + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")) + "\n");
+            bw.write("Takeaway         : " + (bowl.isTakeaway() ? "Yes (+RM0.50)" : "No (Dine-in)") + "\n");
+            if (!bowl.getNotes().isEmpty()) {
+                bw.write("Remarks          : " + bowl.getNotes() + "\n");
+            }
+            bw.write("Date/Time        : " + now.toString() + "\n");
             bw.write("----------------------------------------\n");
 
-            // Loop through every item in the bowl and print it on the receipt
             for (BowlItem bi : bowl.getItems()) {
                 bw.write(String.format("%-22s x%-3d RM %6.2f\n",
                         bi.getItem().getItemName(), bi.getQuantity(), bi.getSubTotal()));
@@ -138,31 +157,44 @@ public class FileHandler {
             bw.write("----------------------------------------\n");
             bw.write(String.format("Total Pieces     : %d\n", bowl.getTotalPieces()));
             bw.write(String.format("Broth Surcharge  : RM %.2f\n", bowl.getBrothSurcharge()));
+            bw.write(String.format("Takeaway Fee     : RM %.2f\n", bowl.getTakeawayFee()));
             bw.write(String.format("Bundle Discount  : -RM %.2f\n", bowl.computeBundleDisc()));
             bw.write(String.format("GRAND TOTAL      : RM %.2f\n", bowl.calculateTotalBowlPrice()));
             bw.write("Est. Cook Time   : " + bowl.getEstimatedCookingTimeSec() + " sec\n");
             bw.write("========================================\n");
+        } finally {
+            if (bw != null) {
+                bw.close();
+            }
         }
     }
 
-    // Saves completed orders to 'data/orders_log.csv' for sales record keeping
+    // Appends completed order summary to data/orders_log.csv
     public void logOrderToCSV(YTFBowl bowl) throws IOException {
         File logFile = new File(orderLogPath);
-        boolean writeHeader = !logFile.exists(); // Only write column titles if file is brand new
+        boolean writeHeader = !logFile.exists();
+        BufferedWriter bw = null;
+        Date now = new Date();
 
-        // 'true' in FileWriter means APPEND (add to bottom without erasing old orders)
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(logFile, true))) {
+        try {
+            // 'true' means append to bottom instead of overwriting old orders
+            bw = new BufferedWriter(new FileWriter(logFile, true));
             if (writeHeader) {
-                bw.write("BowlID,Broth,Spice,Pieces,TotalRM,Status,Timestamp\n");
+                bw.write("BowlID,Broth,Spice,Pieces,Takeaway,TotalRM,Status,Timestamp\n");
             }
-            bw.write(String.format("%s,%s,%s,%d,%.2f,%s,%s\n",
+            bw.write(String.format("%s,%s,%s,%d,%b,%.2f,%s,%s\n",
                     bowl.getBowlId(),
                     bowl.getBrothType(),
                     bowl.getSpiceLevel(),
                     bowl.getTotalPieces(),
+                    bowl.isTakeaway(),
                     bowl.calculateTotalBowlPrice(),
                     bowl.getStatus(),
-                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))));
+                    now.toString()));
+        } finally {
+            if (bw != null) {
+                bw.close();
+            }
         }
     }
 }

@@ -8,56 +8,63 @@ This application operates **without a database** — it manages menu items, acti
 
 ## Project Information
 
-| Detail          | Information                                              |
-| :-------------- | :------------------------------------------------------- |
-| **Course**      | Object Oriented Programming (DITP 3113)                  |
-| **Lecturer**    | Rosmiza Wahida binti Abdullah                            |
-| **Institution** | Universiti Teknikal Malaysia Melaka (UTeM)               |
-| **Section**     | S2G2                                                     |
-| **Tech Stack**  | Java (Swing GUI), Visual Studio Code, CSV / TXT File I/O |
-| **Status**      | Lab Progress Prototype (v0.5)                            |
+| Detail          | Information                                                    |
+| :-------------- | :------------------------------------------------------------- |
+| **Course**      | Object Oriented Programming (DITP 3113)                        |
+| **Lecturer**    | Rosmiza Wahida binti Abdullah                                  |
+| **Institution** | Universiti Teknikal Malaysia Melaka (UTeM)                     |
+| **Section**     | S2G2                                                           |
+| **Tech Stack**  | Java (Swing & AWT GUI), Visual Studio Code, CSV / TXT File I/O |
+| **Status**      | Final Build (v1.0)                                             |
 
 ---
 
 ## Group Members & Task Division
 
-| Matric No      | Name                                  | Role                                | Assigned Files                                                                                   | Key Contributions                                                                                                                                     |
-| :------------- | :------------------------------------ | :---------------------------------- | :----------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **D032510204** | Izz Syaddad Razin bin Abd Semat       | Group Leader & Core OOP Model       | `YTFItem.java`, `NoodleBase.java`, `VegetableItem.java`, `StuffedItem.java`, `FishBallItem.java` | Parent/child inheritance hierarchy, encapsulation, and polymorphic `calculateItemPrice()` & `getCookingTimeSec()` methods.                            |
-| **D032510320** | Ilman Danial bin Erhan                | Order Logic & Validation            | `BowlItem.java`, `YTFBowl.java`, `Customer.java`                                                 | Composition (`ArrayList<BowlItem>`), customer association, min 5-piece rule, bundle discount, and total bill calculation.                             |
-| **D032510582** | Lingeshevaran a/l Vejanthern          | File Handling & Exception Handling  | `FileHandler.java`, `data/menu.csv`                                                              | Local `.csv` menu loading, `.txt` receipt export, `.csv` order logging, and file I/O `try-catch` error handling.                                      |
-| **D032510829** | Muhammad Fariz Zafran bin Mohd Fadzil | Customer Ordering GUI & Events      | `MainOrderingFrame.java`, `Main.java`                                                            | Main Swing interface (`JMenuBar`, `JToolBar`, `JTabbedPane`), mouse hover/click events, keyboard live search, and `JOptionPane` dialogs.              |
-| **D032510428** | Muhammad Mukhriz bin Hasanul Isyraf   | Kitchen Display GUI & Documentation | `KitchenDisplayFrame.java`, Slides & UML                                                         | Secondary Kitchen Display form (`JTable`), status tracking (`Waiting → Boiling/Blanching → Ready for Pickup`), audio alerts, and presentation slides. |
+| Matric No      | Name                                  | Branch            | Role                                      | Assigned Files                                                                                   | Key Contributions                                                                                                                                                                                                                                                                                                                                                 |
+| :------------- | :------------------------------------ | :---------------- | :---------------------------------------- | :----------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **D032510204** | Izz Syaddad Razin bin Abd Semat       | `izz-models`      | Group Leader & Core OOP Model             | `YTFItem.java`, `NoodleBase.java`, `VegetableItem.java`, `StuffedItem.java`, `FishBallItem.java` | Abstract parent/child inheritance hierarchy, encapsulation, and polymorphic `calculateItemPrice()`, `getCookingTimeSec()`, `getCategory()`, and `toString()` (`super.toString()`).                                                                                                                                                                                |
+| **D032510320** | Ilman Danial bin Erhan                | `ilman-order`     | Order Logic & Validation                  | `BowlItem.java`, `YTFBowl.java`, `Customer.java`                                                 | Composition (`ArrayList<BowlItem>`), customer association, `final` constants, `static` queue ticket counter, constructor/method overloading (`addBowlItem`), min 5-piece rule, bundle discounts, broth/takeaway fees, and total bill calculation.                                                                                                                 |
+| **D032510582** | Lingeshevaran a/l Vejanthern          | `linges-file`     | File Handling, Icons & Exception Handling | `FileHandler.java`, `IconManager.java`, `data/menu.csv`                                          | Local `.csv` menu loading, reusable `formatReceiptText()`, `.txt` receipt export, `.csv` order logging, explicit `try`–multiple `catch`–`finally` handling, and `ImageIcon` loading with custom-drawn fallback icons for all 15 menu items, app logo, and toolbar icons.                                                                                          |
+| **D032510829** | Muhammad Fariz Zafran bin Mohd Fadzil | `fariz-gui`       | Customer Ordering GUI & Events            | `MainOrderingFrame.java`, `Main.java`                                                            | Main Swing interface (`JMenuBar`, 2 `JToolBar`s, `CardLayout`, `JList`, `JComboBox`, `JRadioButton`, `JCheckBox`, `JTextArea`), brand header banner, food `ImageIcon` cards with hover glow & tooltips, `ActionListener`/`ItemListener`/`KeyListener`/`MouseListener`, all 4 `JOptionPane` dialogs, Receipt Preview dialog, and cross-platform Look & Feel setup. |
+| **D032510428** | Muhammad Mukhriz bin Hasanul Isyraf   | `mukhriz-kitchen` | Kitchen Display GUI & Documentation       | `KitchenDisplayFrame.java`, `README.md`, Slides & UML                                            | Secondary Kitchen Display form (`JList`, `JTextArea`, 3rd `JToolBar`), live status counters (_Waiting_, _Boiling_, _Ready_), status transitions with beep/dialog alerts, `ActionListener`/`MouseListener`, and final documentation/slides.                                                                                                                        |
 
 ---
 
 ## Key Features
 
-- **Interactive Ingredient Selection (`MainOrderingFrame`):** Browse YTF items by category tabs (_All Items_, _Stuffed_, _Fish Balls_, _Vegetables_, _Noodles_) with color-coded buttons, live stock counts, and mouse hover effects.
-- **Quick Search & Shortcuts:** Filter ingredients in real time using keyboard input (`KeyAdapter`) and `Ctrl+N` to start a new bowl order.
-- **Broth & Spice Customization:** Choose serving styles (_Clear Soup_, _Curry Laksa +RM1.50_, _Tomyam +RM1.50_, _Dry Sweet & Chili Sauce_) and spice levels (_Mild_, _Medium_, _Extra Spicy_).
-- **Automated Pricing & Validation:**
-  - Enforces a **minimum of 5 pieces per bowl** via exception handling and `JOptionPane` alerts.
-  - Prevents ordering out-of-stock items and restores stock when items are removed or reset.
-  - Applies bundle discounts automatically (**RM 0.80 off** for 8–9 pieces, **RM 1.50 off** for 10+ pieces).
+- **Interactive Ingredient Selection (`MainOrderingFrame`):** Browse YTF items using a **Category Toolbar** and **`CardLayout`** (_All Items_, _Stuffed_, _Fish Balls_, _Vegetables_, _Noodles_) featuring **15 custom `ImageIcon` food cards**, color-coded pastels, live stock indicators (_Low_ / _OUT OF STOCK_), mouse hover border glow, and tooltips showing polymorphic cooking times.
+- **Custom or Built-In Food Icons (`IconManager`):** Automatically loads optional `.png`/`.jpg` photos from `images/` (named after the item ID, e.g., `ST01.png`, `logo.png`), or draws clean built-in `ImageIcon` illustrations so no broken images ever appear.
+- **Quick Search & Shortcuts:** Filter ingredients in real time with `KeyListener` (`Esc` clears search) and use `Ctrl+N` to start/clear a bowl order.
+- **Bowl Customization & Controls:**
+  - `JComboBox` for broth/sauce (_Clear Soup_, _Curry Laksa +RM1.50_, _Tomyam +RM1.50_, _Dry Sweet & Chili Sauce_).
+  - `JRadioButton` group for spice level (_Mild_, _Med_, _Spicy_).
+  - `JCheckBox` for Takeaway Box (+RM0.50).
+  - `JTextArea` for customer remarks and `JList` for picked ingredients.
+- **Automated Pricing, Discounts & Control Dialogs (`JOptionPane`):**
+  - Enforces a **minimum of 5 pieces per bowl** via `try-catch` exception handling.
+  - Supports **Edit Qty** (`showInputDialog`), order confirmation (`showConfirmDialog`), validation alerts (`showMessageDialog`), and post-order Receipt Preview (`showOptionDialog`).
+  - Applies bundle discounts automatically (**RM 0.80 off** for 8–9 pieces, **RM 1.50 off** for 10+ pieces) and plays an audio beep on checkout.
 - **Local Receipt & Order Logging (`FileHandler`):**
   - Automatically loads menu items from `data/menu.csv` (and generates a default menu if missing).
-  - Exports itemized receipts to `receipts/Receipt_Q-xxx.txt`.
+  - Reuses `formatReceiptText()` for both the on-screen Receipt Preview and exported `receipts/Receipt_Q-xxx.txt` files.
   - Appends completed orders to `data/orders_log.csv`.
-- **Kitchen Queue Display (`KitchenDisplayFrame`):** Tracks active orders with estimated cooking time (calculated polymorphically from the slowest item in the bowl), status transitions, and beep/dialog alerts when ready for pickup.
+- **Kitchen Queue Display (`KitchenDisplayFrame`):** Secondary Swing form showing active tickets (`JList`), live status counter badges (_Waiting_, _Boiling_, _Ready_), ticket ingredient details (`JTextArea`), estimated boiling time, and audio beep/dialog alerts when ready for pickup.
 
 ---
 
 ## OOP Concepts Applied
 
-| OOP Concept            | Where It Is Used                                                                                             |
-| :--------------------- | :----------------------------------------------------------------------------------------------------------- |
-| **Encapsulation**      | `private` fields with public getters/setters and `reduceStock()` in `YTFItem` and all model classes.         |
-| **Inheritance**        | `StuffedItem`, `FishBallItem`, `VegetableItem`, and `NoodleBase` all `extends YTFItem`.                      |
-| **Polymorphism**       | Each subclass uses `@Override` for `calculateItemPrice()`, `getCookingTimeSec()`, and `getCategory()`.       |
-| **Composition**        | `YTFBowl` owns an `ArrayList<BowlItem>` representing all picked ingredients inside a bowl.                   |
-| **Association**        | `BowlItem` holds a `YTFItem`, and `Customer` places one or more `YTFBowl` orders.                            |
-| **Exception Handling** | `try-catch` blocks validate stock, empty inputs, minimum 5 pieces, selected table rows, and file I/O errors. |
+| OOP Concept            | Where It Is Used                                                                                                                                                                    |
+| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Encapsulation**      | `private` fields with public getters/setters and `reduceStock()` in `YTFItem` and all model classes.                                                                                |
+| **Abstraction**        | `YTFItem` is an `abstract` class defining abstract methods `calculateItemPrice()`, `getCookingTimeSec()`, and `getCategory()`.                                                      |
+| **Inheritance**        | `StuffedItem`, `FishBallItem`, `VegetableItem`, and `NoodleBase` all `extends YTFItem` and reuse constructors/text via `super`.                                                     |
+| **Polymorphism**       | Method **Overriding** (each subclass computes its own price & cooking time) and Method **Overloading** (multiple constructors in `YTFBowl`/`Customer`, overloaded `addBowlItem()`). |
+| **Composition**        | `YTFBowl` owns an `ArrayList<BowlItem>` representing all picked ingredients inside a bowl.                                                                                          |
+| **Association**        | `BowlItem` holds a `YTFItem`, and `Customer` places one or more `YTFBowl` orders.                                                                                                   |
+| **`static` & `final`** | `final` rule constants (min pieces, discount tiers, fees) and `static nextQueueNo` ticket counter in `YTFBowl`.                                                                     |
+| **Exception Handling** | Explicit `try`, multiple ordered `catch` (specific → general), `finally`, `throw`, and `throws` across model, file I/O, and GUI classes.                                            |
 
 ---
 
@@ -68,9 +75,10 @@ YTFExpress/
 ├── data/
 │   ├── menu.csv               # Menu inventory (auto-created if missing)
 │   └── orders_log.csv         # Completed orders log (auto-generated)
+├── images/                    # Optional real food photos (e.g., ST01.png, logo.png)
 ├── receipts/                  # Generated .txt customer receipts
 ├── src/
-│   ├── Main.java              # Application entry point
+│   ├── Main.java              # Application entry point & cross-platform Look & Feel
 │   ├── model/
 │   │   ├── YTFItem.java       # Abstract parent class
 │   │   ├── NoodleBase.java
@@ -81,12 +89,27 @@ YTFExpress/
 │   │   ├── YTFBowl.java
 │   │   └── Customer.java
 │   ├── util/
-│   │   └── FileHandler.java   # CSV reading/writing & TXT receipt export
+│   │   ├── FileHandler.java   # CSV reading/writing, receipt formatting & TXT export
+│   │   └── IconManager.java   # ImageIcon loader & fallback custom-drawn food icons
 │   └── gui/
 │       ├── MainOrderingFrame.java
 │       └── KitchenDisplayFrame.java
 ├── .gitignore
 └── README.md
+```
+
+---
+
+## Git Branching Workflow
+
+```text
+main                     <-- Final stable version (for submission & demo)
+ └── develop             <-- Combined team progress branch
+      ├── izz-models         (Izz Syaddad Razin)
+      ├── ilman-order        (Ilman Danial)
+      ├── linges-file        (Lingeshevaran)
+      ├── fariz-gui          (Muhammad Fariz Zafran)
+      └── mukhriz-kitchen    (Muhammad Mukhriz)
 ```
 
 ---
@@ -108,15 +131,17 @@ YTFExpress/
    java -cp bin Main
    ```
 
+_(Optional)_ To display real food photos instead of the built-in drawn icons, place `.png` or `.jpg` files inside `images/` named after the item ID in `data/menu.csv` (e.g., `ST01.png`, `FB02.jpg`, `logo.png`).
+
 ---
 
 ## Development Progress
 
 - [x] Project proposal & UML Class Diagram
-- [x] Core OOP item hierarchy (inheritance & polymorphism)
-- [x] Bowl composition, pricing, discount & min 5-piece validation
-- [x] Local `.csv` menu loading, `.txt` receipt export & order logging
-- [x] Customer Ordering Swing GUI (`MainOrderingFrame`) with menu bar, toolbar, mouse & keyboard events
-- [x] Kitchen Display Swing GUI (`KitchenDisplayFrame`) with status updates & audio alert
-- [ ] Add ingredient food icons/images (`ImageIcon`)
-- [ ] Finalize UI polish & presentation slides with screenshots
+- [x] Core OOP item hierarchy (abstraction, inheritance, encapsulation & polymorphism)
+- [x] Bowl composition, `static`/`final` rules, overloading, discounts & min 5-piece validation
+- [x] Local `.csv` menu loading, reusable receipt formatting, `.txt` export & order logging
+- [x] Ingredient food icons (`ImageIcon` via `IconManager`) & optional `images/` photo loader
+- [x] Customer Ordering Swing GUI (`MainOrderingFrame`) with `CardLayout`, `JMenuBar`, 2 `JToolBar`s, `JList`, `JRadioButton`, `JCheckBox`, `JTextArea`, `JOptionPane`, mouse & keyboard events
+- [x] Kitchen Display Swing GUI (`KitchenDisplayFrame`) with live status badges, details panel, 3rd `JToolBar` & audio alerts
+- [x] Final UI polish, brand header banner, tooltips, Receipt Preview dialog & cross-platform Look & Feel

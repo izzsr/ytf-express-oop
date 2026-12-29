@@ -10,7 +10,7 @@ This application operates **without a database** — it manages menu items, acti
 
 | Detail          | Information                                                    |
 | :-------------- | :------------------------------------------------------------- |
-| **Course**      | Object Oriented Programming (DFDS 2553)                        |
+| **Course**      | Object Oriented Programming (DITP 3113)                        |
 | **Lecturer**    | Rosmiza Wahida binti Abdullah                                  |
 | **Institution** | Universiti Teknikal Malaysia Melaka (UTeM)                     |
 | **Section**     | S2G2                                                           |

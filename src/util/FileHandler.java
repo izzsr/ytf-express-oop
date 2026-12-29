@@ -56,7 +56,6 @@ public class FileHandler {
             } catch (IOException e) {
                 System.err.println("Error creating default menu: " + e.getMessage());
             } finally {
-                // ALWAYS close the writer inside finally (Ch. 16-17)
                 if (bw != null) {
                     try {
                         bw.close();
@@ -127,41 +126,49 @@ public class FileHandler {
         return list;
     }
 
+    // Builds the formatted receipt string (reused by both .txt file AND GUI preview!)
+    public String formatReceiptText(YTFBowl bowl, Customer customer) {
+        Date now = new Date();
+        String receipt = "";
+        receipt += "========================================\n";
+        receipt += "       YTF EXPRESS - ORDER RECEIPT      \n";
+        receipt += "========================================\n";
+        receipt += "Ticket / Bowl ID : " + bowl.getBowlId() + "\n";
+        receipt += "Customer         : " + customer.getName() + " (" + customer.getTableOrQueueNo() + ")\n";
+        receipt += "Broth / Sauce    : " + bowl.getBrothType() + "\n";
+        receipt += "Spice Level      : " + bowl.getSpiceLevel() + "\n";
+        receipt += "Takeaway         : " + (bowl.isTakeaway() ? "Yes (+RM0.50)" : "No (Dine-in)") + "\n";
+        if (!bowl.getNotes().isEmpty()) {
+            receipt += "Remarks          : " + bowl.getNotes() + "\n";
+        }
+        receipt += "Date/Time        : " + now.toString() + "\n";
+        receipt += "----------------------------------------\n";
+
+        for (BowlItem bi : bowl.getItems()) {
+            receipt += String.format("%-22s x%-3d RM %6.2f\n",
+                    bi.getItem().getItemName(), bi.getQuantity(), bi.getSubTotal());
+        }
+
+        receipt += "----------------------------------------\n";
+        receipt += String.format("Total Pieces     : %d\n", bowl.getTotalPieces());
+        receipt += String.format("Broth Surcharge  : RM %.2f\n", bowl.getBrothSurcharge());
+        receipt += String.format("Takeaway Fee     : RM %.2f\n", bowl.getTakeawayFee());
+        receipt += String.format("Bundle Discount  : -RM %.2f\n", bowl.computeBundleDisc());
+        receipt += String.format("GRAND TOTAL      : RM %.2f\n", bowl.calculateTotalBowlPrice());
+        receipt += "Est. Cook Time   : " + bowl.getEstimatedCookingTimeSec() + " sec\n";
+        receipt += "========================================\n";
+        receipt += "  Thank you! Enjoy your Yong Tau Foo!   \n";
+        return receipt;
+    }
+
     // Saves a customer's itemized receipt to receipts/Receipt_Q-xxx.txt
     public void saveReceiptToTxt(YTFBowl bowl, Customer customer) throws IOException {
         String fileName = receiptFolderPath + "/Receipt_" + bowl.getBowlId() + ".txt";
         BufferedWriter bw = null;
-        Date now = new Date(); // Standard Java Date object (Ch. 5)
 
         try {
             bw = new BufferedWriter(new FileWriter(fileName));
-            bw.write("========================================\n");
-            bw.write("       YTF EXPRESS - ORDER RECEIPT      \n");
-            bw.write("========================================\n");
-            bw.write("Ticket / Bowl ID : " + bowl.getBowlId() + "\n");
-            bw.write("Customer         : " + customer.getName() + " (" + customer.getTableOrQueueNo() + ")\n");
-            bw.write("Broth / Sauce    : " + bowl.getBrothType() + "\n");
-            bw.write("Spice Level      : " + bowl.getSpiceLevel() + "\n");
-            bw.write("Takeaway         : " + (bowl.isTakeaway() ? "Yes (+RM0.50)" : "No (Dine-in)") + "\n");
-            if (!bowl.getNotes().isEmpty()) {
-                bw.write("Remarks          : " + bowl.getNotes() + "\n");
-            }
-            bw.write("Date/Time        : " + now.toString() + "\n");
-            bw.write("----------------------------------------\n");
-
-            for (BowlItem bi : bowl.getItems()) {
-                bw.write(String.format("%-22s x%-3d RM %6.2f\n",
-                        bi.getItem().getItemName(), bi.getQuantity(), bi.getSubTotal()));
-            }
-
-            bw.write("----------------------------------------\n");
-            bw.write(String.format("Total Pieces     : %d\n", bowl.getTotalPieces()));
-            bw.write(String.format("Broth Surcharge  : RM %.2f\n", bowl.getBrothSurcharge()));
-            bw.write(String.format("Takeaway Fee     : RM %.2f\n", bowl.getTakeawayFee()));
-            bw.write(String.format("Bundle Discount  : -RM %.2f\n", bowl.computeBundleDisc()));
-            bw.write(String.format("GRAND TOTAL      : RM %.2f\n", bowl.calculateTotalBowlPrice()));
-            bw.write("Est. Cook Time   : " + bowl.getEstimatedCookingTimeSec() + " sec\n");
-            bw.write("========================================\n");
+            bw.write(formatReceiptText(bowl, customer));
         } finally {
             if (bw != null) {
                 bw.close();
@@ -177,7 +184,6 @@ public class FileHandler {
         Date now = new Date();
 
         try {
-            // 'true' means append to bottom instead of overwriting old orders
             bw = new BufferedWriter(new FileWriter(logFile, true));
             if (writeHeader) {
                 bw.write("BowlID,Broth,Spice,Pieces,Takeaway,TotalRM,Status,Timestamp\n");
